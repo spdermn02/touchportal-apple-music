@@ -1,0 +1,7 @@
+{
+  "tp_host": "127.0.0.1",
+  "tp_port": 12136,
+  "overlay_port": 18765,
+  "tp_timeline_interval_seconds": 1,
+  "tp_mode_interval_seconds": 5
+}

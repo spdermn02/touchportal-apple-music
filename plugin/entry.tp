@@ -1,0 +1,600 @@
+{
+  "api": 12,
+  "version": 18,
+  "name": "Apple Music for Windows",
+  "id": "local.applemusic.tp",
+  "configuration": {
+    "colorDark": "#9E3457",
+    "colorLight": "#EF5576"
+  },
+  "plugin_start_cmd_windows": "\"%TP_PLUGIN_FOLDER%AppleMusicTP\\AppleMusicTP.exe\"",
+  "settings": [
+    {
+      "name": "Save album artwork to artwork.png",
+      "default": "Off",
+      "type": "switch"
+    }
+  ],
+  "categories": [
+    {
+      "id": "local.applemusic.tp.category",
+      "name": "Apple Music for Windows",
+      "actions": [
+        {
+          "id": "local.applemusic.tp.action.toggle",
+          "name": "Play / pause",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Play / pause"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.play",
+          "name": "Play",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Play"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.pause",
+          "name": "Pause",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Pause"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.next",
+          "name": "Next track",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Next track"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.previous",
+          "name": "Previous track",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Previous track"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.mute",
+          "name": "Toggle Apple Music mute",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Toggle Apple Music mute"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.refresh",
+          "name": "Refresh playlists",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Refresh playlists"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.diagnostic",
+          "name": "Save Apple Music UI diagnostic",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Save Apple Music UI diagnostic"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.volume",
+          "name": "Set Apple Music volume (%)",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Set Apple Music volume (%) {$local.applemusic.tp.data.volume$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "local.applemusic.tp.data.volume",
+              "type": "number",
+              "default": 50,
+              "minValue": 0,
+              "maxValue": 100,
+              "allowDecimals": false
+            }
+          ]
+        },
+        {
+          "id": "local.applemusic.tp.action.delta",
+          "name": "Change Apple Music volume (%)",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Change Apple Music volume (%) {$local.applemusic.tp.data.delta$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "local.applemusic.tp.data.delta",
+              "type": "number",
+              "default": 5,
+              "minValue": -100,
+              "maxValue": 100,
+              "allowDecimals": false
+            }
+          ]
+        },
+        {
+          "id": "local.applemusic.tp.action.playlist",
+          "name": "Play playlist",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Play playlist {$local.applemusic.tp.data.playlist$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "local.applemusic.tp.data.playlist",
+              "type": "choice",
+              "default": "(Refresh playlists first)",
+              "valueChoices": [
+                "(Refresh playlists first)"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "local.applemusic.tp.action.overlay",
+          "name": "OBS overlay visibility",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "OBS overlay visibility {$local.applemusic.tp.data.overlay$}"
+                  }
+                ]
+              }
+            ]
+          },
+          "data": [
+            {
+              "id": "local.applemusic.tp.data.overlay",
+              "type": "choice",
+              "default": "toggle",
+              "valueChoices": [
+                "show",
+                "hide",
+                "toggle"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "local.applemusic.tp.action.mode_cycle",
+          "name": "Cycle repeat (Off / All / One)",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Cycle repeat (Off / All / One)"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.mode_normal",
+          "name": "Reset repeat and shuffle (Normal)",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Reset repeat and shuffle (Normal)"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.mode_repeat",
+          "name": "Repeat: All tracks",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Repeat: All tracks"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.mode_shuffle",
+          "name": "Shuffle: On",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Shuffle: On"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.mode_repeat_one",
+          "name": "Repeat: One track",
+          "type": "communicate",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Repeat: One track"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.mode_repeat_off",
+          "type": "communicate",
+          "name": "Repeat: Off",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Repeat: Off"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "local.applemusic.tp.action.mode_shuffle_toggle",
+          "type": "communicate",
+          "name": "Toggle shuffle (On / Off)",
+          "lines": {
+            "action": [
+              {
+                "language": "default",
+                "data": [
+                  {
+                    "lineFormat": "Toggle shuffle (On / Off)"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "states": [
+        {
+          "id": "local.applemusic.tp.state.title",
+          "type": "text",
+          "desc": "Song title",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.artist",
+          "type": "text",
+          "desc": "Artist",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.album",
+          "type": "text",
+          "desc": "Album",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.status",
+          "type": "text",
+          "desc": "Playback status",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.playing",
+          "type": "text",
+          "desc": "Is playing",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.elapsed",
+          "type": "text",
+          "desc": "Elapsed time",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.remaining",
+          "type": "text",
+          "desc": "Remaining time",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.duration",
+          "type": "text",
+          "desc": "Track duration",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.progress",
+          "type": "text",
+          "desc": "Track progress (%)",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.volume",
+          "type": "text",
+          "desc": "Apple Music volume (%)",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.muted",
+          "type": "text",
+          "desc": "Apple Music muted",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.artwork",
+          "type": "text",
+          "desc": "Album artwork (PNG)",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.play_icon",
+          "type": "text",
+          "desc": "Play / pause icon (PNG)",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.now_playing",
+          "type": "text",
+          "desc": "Now playing text",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.error",
+          "type": "text",
+          "desc": "Last action error",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.playlist_count",
+          "type": "text",
+          "desc": "Visible playlist count",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.overlay_url",
+          "type": "text",
+          "desc": "OBS overlay URL",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.connected",
+          "type": "text",
+          "desc": "Apple Music session connected",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.mode",
+          "type": "text",
+          "desc": "Playback mode",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.shuffle",
+          "type": "text",
+          "desc": "Shuffle active",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.repeat_mode",
+          "type": "text",
+          "desc": "Repeat mode (Off / All / One)",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.mode_icon",
+          "type": "text",
+          "desc": "Playback mode icon (PNG)",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.repeat_icon",
+          "type": "text",
+          "desc": "Repeat icon (PNG)",
+          "default": "",
+          "parentGroup": "Apple Music"
+        },
+        {
+          "id": "local.applemusic.tp.state.shuffle_icon",
+          "type": "text",
+          "desc": "Shuffle icon (PNG)",
+          "default": "",
+          "parentGroup": "Apple Music"
+        }
+      ],
+      "events": [],
+      "connectors": [
+        {
+          "id": "local.applemusic.tp.connector.volume.slider",
+          "name": "Apple Music volume (%) — slider",
+          "supportedTypes": [
+            "slider"
+          ],
+          "format": "Apple Music volume (%)",
+          "data": []
+        },
+        {
+          "id": "local.applemusic.tp.connector.volume.dial",
+          "name": "Apple Music volume (%) — dial",
+          "supportedTypes": [
+            "dial"
+          ],
+          "format": "Apple Music volume (%)",
+          "data": []
+        },
+        {
+          "id": "local.applemusic.tp.connector.seek.slider",
+          "name": "Apple Music track position (%) — slider",
+          "supportedTypes": [
+            "slider"
+          ],
+          "format": "Apple Music track position (%)",
+          "data": []
+        },
+        {
+          "id": "local.applemusic.tp.connector.seek.dial",
+          "name": "Apple Music track position (%) — dial",
+          "supportedTypes": [
+            "dial"
+          ],
+          "format": "Apple Music track position (%)",
+          "data": []
+        }
+      ]
+    }
+  ]
+}
