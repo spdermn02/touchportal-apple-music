@@ -94,14 +94,23 @@ Files are in `%APPDATA%\TouchPortal\plugins\AppleMusicTP`.
 Needs the [Rust toolchain](https://rustup.rs/) (MSVC target) and the Visual Studio C++ build tools.
 
 ```
-build.cmd
+cargo test --locked
+cargo build --release --locked
+pwsh scripts/package.ps1
 ```
 
-This runs the tests, builds the release executable and writes `dist\AppleMusicTP\` and `dist\AppleMusicTP.tpp`. To copy the build into your Touch Portal plugins folder, exit Touch Portal and run:
+The last step writes `dist\AppleMusicTP\` (the plugin folder) and `dist\AppleMusicTP.tpp`.
+
+## Release
+
+Set `version` in `Cargo.toml` (and `plugin/entry.tp`, which uses a whole number), commit, then push a matching tag:
 
 ```
-install.cmd
+git tag v0.2.0
+git push origin v0.2.0
 ```
+
+The [release workflow](.github/workflows/release.yml) tests, builds and packages the plugin on a Windows runner and publishes a GitHub release with `AppleMusicTP.tpp` and its SHA-256 checksum attached. It fails if the tag does not match the `Cargo.toml` version. Running the workflow manually from the Actions tab does the same build without publishing, and keeps the package as a workflow artifact.
 
 Dependencies are the Microsoft `windows` crates and `serde_json`, pinned to exact versions, with checksums in `Cargo.lock`.
 
@@ -111,7 +120,8 @@ Dependencies are the Microsoft `windows` crates and `serde_json`, pinned to exac
 | --- | --- |
 | `src/` | Rust source |
 | `plugin/` | Files shipped beside the executable: `entry.tp`, `config.json`, `overlay.html`, diagnostic scripts |
-| `build.cmd`, `install.cmd` | Build, package and local install |
+| `scripts/package.ps1` | Assembles the plugin folder and `.tpp` from a release build |
+| `.github/workflows/release.yml` | Builds and publishes a release when a version tag is pushed |
 
 ## License
 
