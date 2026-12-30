@@ -2,6 +2,7 @@
 name = "applemusic-tp"
 version = "0.2.0"
 edition = "2021"
+license = "MIT"
 description = "Apple Music for Touch Portal, native Windows bridge. Local-only."
 
 [[bin]]

@@ -113,6 +113,10 @@ Dependencies are the Microsoft `windows` crates and `serde_json`, pinned to exac
 | `plugin/` | Files shipped beside the executable: `entry.tp`, `config.json`, `overlay.html`, diagnostic scripts |
 | `build.cmd`, `install.cmd` | Build, package and local install |
 
+## License
+
+[MIT](LICENSE)
+
 ## References
 
 - [Touch Portal plugin API](https://www.touch-portal.com/api/)
