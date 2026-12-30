@@ -89,6 +89,41 @@ Files are in `%APPDATA%\TouchPortal\plugins\AppleMusicTP`.
 - `Diagnostic.cmd` saves the Apple Music accessibility tree, and `Audio Diagnostic.cmd` lists the audio sessions the plugin matched.
 - If port 18765 is taken, change `overlay_port` in `config.json`.
 
+## macOS (experimental)
+
+The `macos-support` branch adds a macOS backend. It has been type-checked for Apple silicon and Intel but **not yet run on a Mac**, so treat it as untested.
+
+On macOS the plugin talks to the Music app through its AppleScript interface, using the system `osascript`. No accessibility scripting of the Music window is involved, so playlists, shuffle and repeat do not depend on what is visible in the sidebar.
+
+| Feature | macOS mechanism |
+|---|---|
+| Now playing, timeline, transport, seek | Music AppleScript (`player state`, `player position`, `current track`) |
+| Volume and mute | Music's own `sound volume` and `mute`, not the system volume |
+| Playlists | `user playlists`, started with `play` |
+| Shuffle and repeat | `shuffle enabled`, `song repeat` |
+| Artwork | `raw data of artwork`, converted to a 256×256 PNG with `sips` |
+
+Things to expect:
+
+- The first time it runs, macOS asks whether to allow control of Music. If that was declined, allow it under System Settings > Privacy & Security > Automation.
+- Streamed tracks that are not in your library often expose no artwork to AppleScript; the placeholder cover is shown for those.
+- The plugin never launches Music. Open it first.
+
+Build on a Mac, then pass the binary to the packaging script on Windows (or let the release workflow do both):
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+cargo build --release --locked --target aarch64-apple-darwin
+cargo build --release --locked --target x86_64-apple-darwin
+lipo -create -output AppleMusicTP-mac target/aarch64-apple-darwin/release/AppleMusicTP target/x86_64-apple-darwin/release/AppleMusicTP
+```
+
+```powershell
+pwsh scripts/package.ps1 -MacBinary path/to/AppleMusicTP-mac
+```
+
+For a quick test without packaging, copy `AppleMusicTP-mac` and the contents of `plugin/` into `~/Documents/TouchPortal/plugins/AppleMusicTP/` and restart Touch Portal.
+
 ## Build
 
 Needs the [Rust toolchain](https://rustup.rs/) (MSVC target) and the Visual Studio C++ build tools.
@@ -118,7 +153,7 @@ Dependencies are the Microsoft `windows` crates and `serde_json`, pinned to exac
 
 | Path | Contents |
 | --- | --- |
-| `src/` | Rust source |
+| `src/` | Rust source; `mac.rs` is the macOS backend, `media.rs`, `audio.rs` and `uia.rs` the Windows one |
 | `plugin/` | Files shipped beside the executable: `entry.tp`, `config.json`, `overlay.html`, diagnostic scripts |
 | `scripts/package.ps1` | Assembles the plugin folder and `.tpp` from a release build |
 | `build.rs` | Embeds the icon, version information and manifest in the executable |

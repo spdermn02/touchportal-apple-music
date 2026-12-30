@@ -171,6 +171,7 @@ pub fn write_atomic(path: &Path, text: &str) -> R<()> {
 }
 
 /// Executable path of a process, or None if it cannot be queried.
+#[cfg(windows)]
 pub fn process_path(pid: u32) -> Option<String> {
     use windows::core::PWSTR;
     use windows::Win32::Foundation::CloseHandle;
@@ -191,10 +192,12 @@ pub fn process_path(pid: u32) -> Option<String> {
     }
 }
 
+#[cfg(windows)]
 pub fn file_name(path: &str) -> String {
     path.rsplit(['\\', '/']).next().unwrap_or("").to_string()
 }
 
+#[cfg(windows)]
 pub fn is_apple_process(pid: u32) -> bool {
     process_path(pid)
         .map(|p| matches!(file_name(&p).to_lowercase().as_str(), "applemusic.exe" | "apple music.exe"))
@@ -202,14 +205,17 @@ pub fn is_apple_process(pid: u32) -> bool {
 }
 
 /// Windows string types to a Rust String, replacing invalid UTF-16.
+#[cfg(windows)]
 pub trait WinStr {
     fn text(&self) -> String;
 }
+#[cfg(windows)]
 impl WinStr for windows::core::BSTR {
     fn text(&self) -> String {
         String::from_utf16_lossy(self)
     }
 }
+#[cfg(windows)]
 impl WinStr for windows::core::HSTRING {
     fn text(&self) -> String {
         self.to_string_lossy()
