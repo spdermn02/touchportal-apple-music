@@ -1,6 +1,6 @@
 [package]
 name = "applemusic-tp"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 license = "MIT"
 description = "Apple Music for Touch Portal, native Windows bridge. Local-only."
@@ -32,6 +32,10 @@ features = [
   "Win32_System_Variant",
   "Win32_UI_Accessibility",
 ]
+
+# Build-time only: embeds the icon, version info and manifest (see build.rs).
+[build-dependencies]
+winresource = "=0.1.34"
 
 [profile.release]
 opt-level = "s"

@@ -121,6 +121,8 @@ Dependencies are the Microsoft `windows` crates and `serde_json`, pinned to exac
 | `src/` | Rust source |
 | `plugin/` | Files shipped beside the executable: `entry.tp`, `config.json`, `overlay.html`, diagnostic scripts |
 | `scripts/package.ps1` | Assembles the plugin folder and `.tpp` from a release build |
+| `build.rs` | Embeds the icon, version information and manifest in the executable |
+| `assets/AppleMusicTP.ico` | Executable icon, regenerated with `scripts/make-icon.ps1` |
 | `.github/workflows/release.yml` | Builds and publishes a release when a version tag is pushed |
 
 ## License
