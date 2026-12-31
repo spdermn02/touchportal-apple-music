@@ -1,10 +1,10 @@
 name: Release
 
-# Pushing a tag such as v0.2.0 tests and builds the plugin for Windows and
-# macOS, packages both into one AppleMusicTP.tpp, then publishes a GitHub
-# release with it attached.
-# A manual run does the same build and keeps the package as a workflow
-# artifact, without publishing a release.
+# Pushing a tag such as v0.2.0 tests, builds and packages the plugin on each
+# platform's own runner, then publishes a GitHub release with both packages:
+#   AppleMusicTP-Windows.tpp   and   AppleMusicTP-macOS.tpp
+# A manual run does the same builds and keeps the packages as workflow
+# artifacts, without publishing a release.
 on:
   push:
     tags: ['v*']
@@ -14,7 +14,53 @@ permissions:
   contents: read
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the tag matches Cargo.toml
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version (expected v$version)."
+            exit 1
+          fi
+
+  windows:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          cargo --version
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package
+        shell: pwsh
+        run: ./scripts/package.ps1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AppleMusicTP-Windows
+          path: |
+            dist/AppleMusicTP-Windows.tpp
+            dist/AppleMusicTP-Windows.tpp.sha256
+          if-no-files-found: error
+
   macos:
+    needs: check
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,67 +78,41 @@ jobs:
         run: |
           cargo build --release --locked --target aarch64-apple-darwin
           cargo build --release --locked --target x86_64-apple-darwin
-          lipo -create -output AppleMusicTP-mac \
+          lipo -create -output target/AppleMusicTP-mac \
             target/aarch64-apple-darwin/release/AppleMusicTP \
             target/x86_64-apple-darwin/release/AppleMusicTP
-          lipo -info AppleMusicTP-mac
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: AppleMusicTP-mac
-          path: AppleMusicTP-mac
-          if-no-files-found: error
-
-  build:
-    needs: macos
-    runs-on: windows-latest
-    permissions:
-      contents: write # create the release
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Check the tag matches Cargo.toml
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: pwsh
-        run: |
-          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(.+)"').Matches[0].Groups[1].Value
-          if ($env:GITHUB_REF_NAME -ne "v$version") {
-            throw "Tag $env:GITHUB_REF_NAME does not match Cargo.toml version $version (expected v$version)."
-          }
-
-      - name: Install Rust
-        shell: pwsh
-        run: |
-          rustup toolchain install stable --profile minimal --no-self-update
-          rustup default stable
-          cargo --version
-
-      - name: Test
-        run: cargo test --locked
-
-      - name: Build
-        run: cargo build --release --locked
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: AppleMusicTP-mac
-          path: dist-mac
+          lipo -info target/AppleMusicTP-mac
 
       - name: Package
         shell: pwsh
-        run: ./scripts/package.ps1 -MacBinary dist-mac/AppleMusicTP-mac
+        run: ./scripts/package.ps1 -MacBinary target/AppleMusicTP-mac
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: AppleMusicTP
+          name: AppleMusicTP-macOS
           path: |
-            dist/AppleMusicTP.tpp
-            dist/AppleMusicTP.tpp.sha256
+            dist/AppleMusicTP-macOS.tpp
+            dist/AppleMusicTP-macOS.tpp.sha256
           if-no-files-found: error
 
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME dist/AppleMusicTP.tpp dist/AppleMusicTP.tpp.sha256 --verify-tag --generate-notes --title $env:GITHUB_REF_NAME
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/AppleMusicTP-Windows.tpp dist/AppleMusicTP-Windows.tpp.sha256 \
+            dist/AppleMusicTP-macOS.tpp dist/AppleMusicTP-macOS.tpp.sha256 \
+            --verify-tag --generate-notes --title "$GITHUB_REF_NAME"

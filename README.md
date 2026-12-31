@@ -14,7 +14,7 @@ Not affiliated with or endorsed by Apple or Touch Portal.
 
 ## Install
 
-1. Download `AppleMusicTP.tpp` from the [releases page](https://github.com/spdermn02/touchportal-apple-music/releases), or build it (see [Build](#build)).
+1. Download `AppleMusicTP-Windows.tpp` from the [releases page](https://github.com/spdermn02/touchportal-apple-music/releases), or build it (see [Build](#build)).
 2. In Touch Portal, choose **Import plug-in** and select the file.
 3. Restart Touch Portal and trust the plugin when asked.
 
@@ -105,11 +105,12 @@ On macOS the plugin talks to the Music app through its AppleScript interface, us
 
 Things to expect:
 
+- Install from `AppleMusicTP-macOS.tpp`, which holds only the macOS binary and its start script.
 - The first time it runs, macOS asks whether to allow control of Music. If that was declined, allow it under System Settings > Privacy & Security > Automation.
 - Streamed tracks that are not in your library often expose no artwork to AppleScript; the placeholder cover is shown for those.
 - The plugin never launches Music. Open it first.
 
-Build on a Mac, then pass the binary to the packaging script on Windows (or let the release workflow do both):
+Build and package on a Mac (packaging needs [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos)), or let the release workflow do it:
 
 ```sh
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
@@ -118,9 +119,11 @@ cargo build --release --locked --target x86_64-apple-darwin
 lipo -create -output AppleMusicTP-mac target/aarch64-apple-darwin/release/AppleMusicTP target/x86_64-apple-darwin/release/AppleMusicTP
 ```
 
-```powershell
-pwsh scripts/package.ps1 -MacBinary path/to/AppleMusicTP-mac
+```sh
+pwsh scripts/package.ps1 -MacBinary AppleMusicTP-mac
 ```
+
+That writes `dist/AppleMusicTP-macOS.tpp`.
 
 For a quick test without packaging, copy `AppleMusicTP-mac` and the contents of `plugin/` into `~/Documents/TouchPortal/plugins/AppleMusicTP/` and restart Touch Portal.
 
@@ -134,7 +137,7 @@ cargo build --release --locked
 pwsh scripts/package.ps1
 ```
 
-The last step writes `dist\AppleMusicTP\` (the plugin folder) and `dist\AppleMusicTP.tpp`.
+The last step writes `dist\AppleMusicTP\` (the plugin folder) and `dist\AppleMusicTP-Windows.tpp`, which holds only the Windows files.
 
 ## Release
 
@@ -145,7 +148,7 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-The [release workflow](.github/workflows/release.yml) tests, builds and packages the plugin on a Windows runner and publishes a GitHub release with `AppleMusicTP.tpp` and its SHA-256 checksum attached. It fails if the tag does not match the `Cargo.toml` version. Running the workflow manually from the Actions tab does the same build without publishing, and keeps the package as a workflow artifact.
+The [release workflow](.github/workflows/release.yml) tests, builds and packages the plugin on a Windows runner and a macOS runner, each producing only its own package, and publishes a GitHub release with `AppleMusicTP-Windows.tpp`, `AppleMusicTP-macOS.tpp` and their SHA-256 checksums attached. It fails if the tag does not match the `Cargo.toml` version. Running the workflow manually from the Actions tab does the same builds without publishing, and keeps the packages as workflow artifacts.
 
 Dependencies are the Microsoft `windows` crates and `serde_json`, pinned to exact versions, with checksums in `Cargo.lock`.
 
