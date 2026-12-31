@@ -1,29 +1,46 @@
-//! Apple Music for Touch Portal, native Windows bridge. Local-only.
+//! Apple Music for Touch Portal, native bridge for Windows and macOS. Local-only.
 //!
 //!   AppleMusicTP.exe                      run as the Touch Portal plugin
 //!   AppleMusicTP.exe --uia <op> [choice]  one UI Automation operation (internal)
 //!   AppleMusicTP.exe --audio-diagnostic   write audio-diagnostic.json
 #![windows_subsystem = "windows"]
 
+#[cfg(not(any(windows, target_os = "macos")))]
+compile_error!("Apple Music for Touch Portal supports Windows and macOS only");
+
+#[cfg(windows)]
 mod audio;
 mod hub;
 mod icons;
+#[cfg(target_os = "macos")]
+mod mac;
+#[cfg(windows)]
 mod media;
 mod overlay;
+#[cfg(any(not(windows), test))]
+mod png;
 mod portal;
 mod text;
+#[cfg(windows)]
 mod uia;
 mod util;
 
-use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+// The macOS backend provides the same three interfaces as the Windows modules.
+#[cfg(target_os = "macos")]
+use mac::{audio, media, uia};
 
 /// Join the process-wide multithreaded COM apartment (needed on every thread
 /// that touches WinRT, Core Audio or UI Automation).
+#[cfg(windows)]
 pub fn com_init() {
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
     }
 }
+
+#[cfg(not(windows))]
+pub fn com_init() {}
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

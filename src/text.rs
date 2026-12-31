@@ -1,5 +1,6 @@
 //! Pure matching logic: playlist/header/button names, repeat and shuffle labels,
 //! Apple Music audio-session identity. No I/O, so it is unit-tested below.
+#![cfg_attr(not(windows), allow(dead_code))]
 
 pub type Meta = (String, String, String); // (name, automation id, control type name)
 

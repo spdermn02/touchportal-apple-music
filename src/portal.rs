@@ -2,7 +2,6 @@
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpStream};
-use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender};
@@ -79,7 +78,8 @@ pub struct Portal {
     mode_cancel: AtomicBool,
 }
 
-/// Run one UI Automation operation in a child process with a hard time limit.
+/// Run one playlist or shuffle/repeat operation in a child process with a hard
+/// time limit (UI Automation on Windows, AppleScript on macOS).
 fn ui_job(op: &str, choice: Option<&str>, cancel: Option<&AtomicBool>) -> R<Value> {
     let timeout = Duration::from_secs(match op {
         "diagnostic" | "play" => 35,
@@ -92,14 +92,14 @@ fn ui_job(op: &str, choice: Option<&str>, cancel: Option<&AtomicBool>) -> R<Valu
     if let Some(choice) = choice {
         command.arg(choice);
     }
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let mut child = command
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn()
-        .es()?;
+    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = command.spawn().es()?;
     let drain = |pipe: Option<Box<dyn Read + Send>>| {
         thread::spawn(move || {
             let mut text = String::new();

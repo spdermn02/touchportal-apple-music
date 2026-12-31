@@ -3,15 +3,8 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use windows::core::Interface;
-use windows::Graphics::Imaging::{
-    BitmapAlphaMode, BitmapBounds, BitmapDecoder, BitmapEncoder, BitmapInterpolationMode, BitmapPixelFormat,
-    BitmapTransform, ColorManagementMode, ExifOrientationMode,
-};
-use windows::Storage::Streams::{DataReader, IRandomAccessStream, InMemoryRandomAccessStream};
-use windows_future::IAsyncOperation;
-
-use crate::util::{Es, R};
+#[cfg(not(windows))]
+use crate::util::R;
 
 const SIZE: usize = 128;
 type Rgb = [u8; 3];
@@ -178,60 +171,83 @@ pub fn icon(kind: &str) -> &'static [u8] {
     ICONS.get(kind).map(Vec::as_slice).unwrap_or(&[])
 }
 
-fn read_all(stream: &IRandomAccessStream) -> windows::core::Result<Vec<u8>> {
-    let size = stream.Size()? as u32;
-    let reader = DataReader::CreateDataReader(&stream.GetInputStreamAt(0)?)?;
-    let load: IAsyncOperation<u32> = reader.LoadAsync(size)?.cast()?;
-    load.join()?;
-    let mut buf = vec![0u8; size as usize];
-    reader.ReadBytes(&mut buf)?;
-    Ok(buf)
-}
-
+/// PNG encoding. Windows uses the system imaging component, which also
+/// decodes and scales album art; elsewhere a small built-in encoder is used.
+#[cfg(not(windows))]
 pub fn encode_png(width: u32, height: u32, rgba: &[u8]) -> R<Vec<u8>> {
-    (|| -> windows::core::Result<Vec<u8>> {
-        let stream: IRandomAccessStream = InMemoryRandomAccessStream::new()?.cast()?;
-        let encoder = BitmapEncoder::CreateAsync(BitmapEncoder::PngEncoderId()?, &stream)?.join()?;
-        encoder.SetPixelData(BitmapPixelFormat::Rgba8, BitmapAlphaMode::Straight, width, height, 96.0, 96.0, rgba)?;
-        encoder.FlushAsync()?.join()?;
-        read_all(&stream)
-    })()
-    .es()
+    crate::png::encode(width, height, rgba)
 }
 
-/// Decode album art of any format Windows understands, centre-crop to a
-/// 256x256 square and return it as PNG.
-pub fn encode_art(stream: &IRandomAccessStream) -> R<Vec<u8>> {
-    const EDGE: u32 = 256;
-    let mut pixels = (|| -> windows::core::Result<Vec<u8>> {
-        let decoder = BitmapDecoder::CreateAsync(stream)?.join()?;
-        let (w, h) = (decoder.PixelWidth()?.max(1), decoder.PixelHeight()?.max(1));
-        let scale = EDGE as f64 / w.min(h) as f64;
-        let sw = ((w as f64 * scale).round() as u32).max(EDGE);
-        let sh = ((h as f64 * scale).round() as u32).max(EDGE);
-        let transform = BitmapTransform::new()?;
-        transform.SetScaledWidth(sw)?;
-        transform.SetScaledHeight(sh)?;
-        transform.SetInterpolationMode(BitmapInterpolationMode::Fant)?;
-        transform.SetBounds(BitmapBounds { X: (sw - EDGE) / 2, Y: (sh - EDGE) / 2, Width: EDGE, Height: EDGE })?;
-        let data = decoder
-            .GetPixelDataTransformedAsync(
-                BitmapPixelFormat::Rgba8,
-                BitmapAlphaMode::Straight,
-                &transform,
-                ExifOrientationMode::IgnoreExifOrientation,
-                ColorManagementMode::DoNotColorManage,
-            )?
-            .join()?
-            .DetachPixelData()?;
-        Ok(data.to_vec())
-    })()
-    .es()?;
-    if pixels.len() != (EDGE * EDGE * 4) as usize {
-        return Err("Unexpected artwork size".into());
+#[cfg(windows)]
+pub use system::{encode_art, encode_png};
+
+#[cfg(windows)]
+mod system {
+    use windows::core::Interface;
+    use windows::Graphics::Imaging::{
+        BitmapAlphaMode, BitmapBounds, BitmapDecoder, BitmapEncoder, BitmapInterpolationMode, BitmapPixelFormat,
+        BitmapTransform, ColorManagementMode, ExifOrientationMode,
+    };
+    use windows::Storage::Streams::{DataReader, IRandomAccessStream, InMemoryRandomAccessStream};
+    use windows_future::IAsyncOperation;
+
+    use crate::util::{Es, R};
+
+    fn read_all(stream: &IRandomAccessStream) -> windows::core::Result<Vec<u8>> {
+        let size = stream.Size()? as u32;
+        let reader = DataReader::CreateDataReader(&stream.GetInputStreamAt(0)?)?;
+        let load: IAsyncOperation<u32> = reader.LoadAsync(size)?.cast()?;
+        load.join()?;
+        let mut buf = vec![0u8; size as usize];
+        reader.ReadBytes(&mut buf)?;
+        Ok(buf)
     }
-    for p in pixels.chunks_exact_mut(4) {
-        p[3] = 255;
+
+    pub fn encode_png(width: u32, height: u32, rgba: &[u8]) -> R<Vec<u8>> {
+        (|| -> windows::core::Result<Vec<u8>> {
+            let stream: IRandomAccessStream = InMemoryRandomAccessStream::new()?.cast()?;
+            let encoder = BitmapEncoder::CreateAsync(BitmapEncoder::PngEncoderId()?, &stream)?.join()?;
+            encoder.SetPixelData(BitmapPixelFormat::Rgba8, BitmapAlphaMode::Straight, width, height, 96.0, 96.0, rgba)?;
+            encoder.FlushAsync()?.join()?;
+            read_all(&stream)
+        })()
+        .es()
     }
-    encode_png(EDGE, EDGE, &pixels)
+
+    /// Decode album art of any format Windows understands, centre-crop to a
+    /// 256x256 square and return it as PNG.
+    pub fn encode_art(stream: &IRandomAccessStream) -> R<Vec<u8>> {
+        const EDGE: u32 = 256;
+        let mut pixels = (|| -> windows::core::Result<Vec<u8>> {
+            let decoder = BitmapDecoder::CreateAsync(stream)?.join()?;
+            let (w, h) = (decoder.PixelWidth()?.max(1), decoder.PixelHeight()?.max(1));
+            let scale = EDGE as f64 / w.min(h) as f64;
+            let sw = ((w as f64 * scale).round() as u32).max(EDGE);
+            let sh = ((h as f64 * scale).round() as u32).max(EDGE);
+            let transform = BitmapTransform::new()?;
+            transform.SetScaledWidth(sw)?;
+            transform.SetScaledHeight(sh)?;
+            transform.SetInterpolationMode(BitmapInterpolationMode::Fant)?;
+            transform.SetBounds(BitmapBounds { X: (sw - EDGE) / 2, Y: (sh - EDGE) / 2, Width: EDGE, Height: EDGE })?;
+            let data = decoder
+                .GetPixelDataTransformedAsync(
+                    BitmapPixelFormat::Rgba8,
+                    BitmapAlphaMode::Straight,
+                    &transform,
+                    ExifOrientationMode::IgnoreExifOrientation,
+                    ColorManagementMode::DoNotColorManage,
+                )?
+                .join()?
+                .DetachPixelData()?;
+            Ok(data.to_vec())
+        })()
+        .es()?;
+        if pixels.len() != (EDGE * EDGE * 4) as usize {
+            return Err("Unexpected artwork size".into());
+        }
+        for p in pixels.chunks_exact_mut(4) {
+            p[3] = 255;
+        }
+        encode_png(EDGE, EDGE, &pixels)
+    }
 }
