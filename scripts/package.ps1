@@ -55,6 +55,7 @@ if ($MacBinary -and -not $IsWindows) {
 }
 
 $hash = (Get-FileHash $tpp -Algorithm SHA256).Hash.ToLower()
-Set-Content -Path "$tpp.sha256" -Value "$hash  $name.tpp"
+# LF line ending, so `sha256sum -c` accepts the file on any platform.
+Set-Content -Path "$tpp.sha256" -Value "$hash  $name.tpp`n" -NoNewline
 Write-Host "Built $tpp"
 Write-Host "SHA-256 $hash"
